@@ -363,11 +363,24 @@
         .main .analytics-placeholder p {
             color: #aab2c5;
         }
-
-
+        /* Chart Container */
+        .analytics-chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #0c0f17;
+            border: 1px solid var(--border, #292f3d);
+            border-radius: 10px;
+        }
     </style>
 
 </head>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Chart.js -->
 
 <body>
 
@@ -487,7 +500,7 @@
             </section>
 
             <!-- Detection Analytics -->
-            <section class="performance-card">
+            <section class="performance-card full">
 
                 <div class="card-header">
                     <div>
@@ -543,19 +556,28 @@
                 <canvas id="fruitDistributionChart"></canvas>
             </div>
 
+            <!-- Analytics Details -->
             <div class="analytics-details">
+
                 <h3>Analytics Details</h3>
 
                 <p class="muted small" id="analyticsMessage">
                     Select a fruit class or time period to analyze your detection history.
                 </p>
 
+                <div id="analyticsRecords" style="margin-top: 15px;">
+                    <p class="muted small">
+                        Click a chart bar to inspect its contributing records.
+                    </p>
+                </div>
+
             </div>
+
 
             </section>
 
             <!-- Model Performance Dashboard -->
-            <section class="performance-card">
+            <section class="performance-card full">
 
                 <div class="card-header">
                     <div>
@@ -662,6 +684,7 @@
         document.getElementById("classFilter");
 
     let detectionHistory = [];
+    let fruitChart = null;
 
     async function loadDetectionHistory() {
         const { data: userData, error: userError } =
@@ -694,6 +717,7 @@
 
         populateClassFilter();
         displayDetectionHistory(detectionHistory);
+        updateAnalytics();
     }
 
     // Add available fruit classes to the filter.
@@ -830,6 +854,297 @@
         });
     }
 
+// Update analytics based on selected fruit class and time period.
+    function updateAnalytics() {
+        const selectedClass =
+            document.getElementById("analyticsClass").value;
+
+        const selectedPeriod =
+            document.getElementById("analyticsPeriod").value;
+
+        // Get the current time.
+        const now = new Date();
+
+        // Filter records based on the selected period.
+        const filteredRecords = detectionHistory.filter(record => {
+
+            if (selectedPeriod !== "all") {
+                const recordDate = new Date(record.created_at);
+
+                const cutoffDate = new Date();
+                cutoffDate.setDate(
+                    now.getDate() - Number(selectedPeriod)
+                );
+
+                if (recordDate < cutoffDate || recordDate > now) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        // Calculate total objects detected.
+        let totalObjects = 0;
+
+        filteredRecords.forEach(record => {
+            const counts = record.class_counts || {};
+
+            if (selectedClass === "all") {
+                totalObjects += Number(record.object_count) || 0;
+            } else {
+                totalObjects += Number(counts[selectedClass]) || 0;
+            }
+        });
+
+        // Update summary cards.
+        document.getElementById("analyticsTotal").textContent =
+            totalObjects;
+
+        document.getElementById("analyticsRuns").textContent =
+            filteredRecords.length;
+
+        // Update analytics description.
+        document.getElementById("analyticsMessage").textContent =
+            `Analyzing ${filteredRecords.length} detection runs ` +
+            `and ${totalObjects} detected objects.`;
+
+        // Update the fruit distribution chart.
+        updateFruitChart();
+    }
+
+    // Display the fruit distribution chart based on selected class and time period.
+    function updateFruitChart() {
+        const selectedClass =
+            document.getElementById("analyticsClass").value;
+
+        const selectedPeriod =
+            document.getElementById("analyticsPeriod").value;
+
+        const now = new Date();
+
+        // Filter records by selected time period.
+        const filteredRecords = detectionHistory.filter(record => {
+            if (selectedPeriod === "all") {
+                return true;
+            }
+
+            const recordDate = new Date(record.created_at);
+            const cutoffDate = new Date();
+
+            cutoffDate.setDate(
+                now.getDate() - Number(selectedPeriod)
+            );
+
+            return recordDate >= cutoffDate && recordDate <= now;
+        });
+
+        const fruitClasses = ["Durian", "Lemon", "Rambutan"];
+
+        // Calculate object totals for each fruit.
+        const fruitTotals = fruitClasses.map(fruit => {
+            return filteredRecords.reduce((total, record) => {
+                const counts = record.class_counts || {};
+
+                if (selectedClass !== "all" && selectedClass !== fruit) {
+                    return total;
+                }
+
+                return total + (Number(counts[fruit]) || 0);
+            }, 0);
+        });
+
+        const chartLabels = selectedClass === "all"
+            ? fruitClasses
+            : [selectedClass];
+
+        const chartValues = selectedClass === "all"
+            ? fruitTotals
+            : [fruitTotals[fruitClasses.indexOf(selectedClass)]];
+
+        const canvas = document.getElementById(
+            "fruitDistributionChart"
+        );
+
+        // Create the chart.
+        if (fruitChart) {
+            fruitChart.destroy();
+        }
+
+        fruitChart = new Chart(canvas, {
+            type: "bar",
+
+            data: {
+                labels: chartLabels,
+
+                datasets: [{
+                    label: "Objects Detected",
+                    data: chartValues,
+                    backgroundColor: [
+                        "#f59e0b",
+                        "#84cc16",
+                        "#a78bfa"
+                    ],
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                onClick: (event, elements) => {
+                    if (elements.length === 0) return;
+
+                    const index = elements[0].index;
+                    const fruit = chartLabels[index];
+
+                    displayAnalyticsRecords(fruit);
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            color: "#cbd5e1"
+                        },
+                        grid: {
+                            color: "rgba(255,255,255,0.08)"
+                        }
+                    },
+
+                    x: {
+                        ticks: {
+                            color: "#cbd5e1"
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Display records contributing to the selected fruit class in the analytics chart.
+    function displayAnalyticsRecords(fruit) {
+        const selectedPeriod =
+            document.getElementById("analyticsPeriod").value;
+
+        const now = new Date();
+
+        // Apply the selected time period.
+        const filteredRecords = detectionHistory.filter(record => {
+            if (selectedPeriod === "all") {
+                return true;
+            }
+
+            const recordDate = new Date(record.created_at);
+            const cutoffDate = new Date();
+
+            cutoffDate.setDate(
+                now.getDate() - Number(selectedPeriod)
+            );
+
+            return recordDate >= cutoffDate && recordDate <= now;
+        });
+
+        // Keep only records containing the selected fruit.
+        const matchingRecords = filteredRecords.filter(record => {
+            const counts = record.class_counts || {};
+            return (Number(counts[fruit]) || 0) > 0;
+        });
+
+        const total = matchingRecords.reduce((sum, record) => {
+            return sum +
+                (Number(record.class_counts?.[fruit]) || 0);
+        }, 0);
+
+        const container =
+            document.getElementById("analyticsRecords");
+
+        container.innerHTML = "";
+
+        const heading = document.createElement("h3");
+        heading.textContent = `${fruit} Detection Records`;
+
+        const summary = document.createElement("p");
+        summary.className = "muted small";
+        summary.textContent =
+            `${matchingRecords.length} contributing runs | ` +
+            `${total} total ${fruit} objects`;
+
+        container.appendChild(heading);
+        container.appendChild(summary);
+
+        if (matchingRecords.length === 0) {
+            const empty = document.createElement("p");
+            empty.textContent = "No matching records found.";
+            container.appendChild(empty);
+            return;
+        }
+
+        const table = document.createElement("table");
+
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Objects</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        `;
+
+        const tbody = table.querySelector("tbody");
+
+        matchingRecords.forEach(record => {
+            const row = document.createElement("tr");
+
+            const filename = document.createElement("td");
+            filename.textContent = record.original_filename;
+
+            const count = document.createElement("td");
+            count.textContent = record.class_counts[fruit];
+
+            const date = document.createElement("td");
+            date.textContent =
+                new Date(record.created_at).toLocaleString();
+
+            row.append(filename, count, date);
+            tbody.appendChild(row);
+        });
+
+        container.appendChild(table);
+
+        // Verify that the displayed records equal the chart value.
+        const displayedTotal = matchingRecords.reduce(
+            (sum, record) =>
+                sum + Number(record.class_counts?.[fruit] || 0),
+            0
+        );
+
+        const verification = document.createElement("p");
+        verification.style.marginTop = "12px";
+        verification.style.fontWeight = "bold";
+
+        verification.textContent =
+            displayedTotal === total
+                ? `Verified: ${displayedTotal} objects match the chart.`
+                : "Warning: The displayed records do not match the chart.";
+
+        container.appendChild(verification);
+    }
+
     // Filter records by selected fruit class.
     classFilter.addEventListener("change", applyHistoryFilters);
 
@@ -843,6 +1158,12 @@
 
         displayDetectionHistory(detectionHistory);
     });
+
+    document.getElementById("analyticsClass")
+    .addEventListener("change", updateAnalytics);
+
+    document.getElementById("analyticsPeriod")
+    .addEventListener("change", updateAnalytics);
 
     loadDetectionHistory();
 </script>
