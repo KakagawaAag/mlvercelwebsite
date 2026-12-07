@@ -170,6 +170,28 @@
             background: rgba(255,255,255,.025);
         }
 
+        /* Detection History Text Visibility */
+        table td {
+            color: #e5e7eb;
+        }
+
+        table th {
+            color: #aab2c5;
+        }
+
+        table td small {
+            color: #aab2c5;
+        }
+
+        table td.muted {
+            color: #aab2c5;
+        }
+
+        /* Improve table readability */
+        table tbody tr:hover td {
+            color: #ffffff;
+        }
+
         /* Analytics Placeholders */
         .analytics-placeholder {
             min-height: 260px;
@@ -264,6 +286,85 @@
                 font-size: 21px;
             }
         }
+
+    
+        /* =================================
+        GLOBAL TEXT VISIBILITY FIX
+        ================================= */
+
+        /* Default text throughout the page */
+        .main {
+            color: #e5e7eb;
+        }
+
+        /* Main headings */
+        .main h1 {
+            color: #000000;
+        }
+
+        .main h2,
+        .main h3,
+        .main strong {
+            color: #f8fafc;
+        }
+
+        /* Paragraphs and general text */
+        .main p,
+        .main span,
+        .main label,
+        .main small,
+        .main li {
+            color: #cbd5e1;
+        }
+
+        /* Secondary and descriptive text */
+        .main .muted,
+        .main .card-description,
+        .main .metric-card span,
+        .main .metric-card small {
+            color: #aab2c5;
+        }
+
+        /* Input and dropdown text */
+        .main input,
+        .main select,
+        .main textarea {
+            color: #f8fafc;
+            background-color: #171b26;
+        }
+
+        /* Placeholder text */
+        .main input::placeholder,
+        .main textarea::placeholder {
+            color: #9299a8;
+            opacity: 1;
+        }
+
+        /* Dropdown options */
+        .main select option {
+            color: #f8fafc;
+            background-color: #171b26;
+        }
+
+        /* Table text */
+        .main table th {
+            color: #aab2c5;
+        }
+
+        .main table td {
+            color: #e5e7eb;
+        }
+
+        /* Analytics placeholder text */
+        .main .analytics-placeholder strong {
+            color: #f8fafc;
+        }
+
+        .main .analytics-placeholder p {
+            color: #aab2c5;
+        }
+
+
     </style>
 
 </head>
@@ -280,7 +381,7 @@
         <header class="performance-header">
             <div>
                 <h1>Model Performance</h1>
-                <p>Monitor detection activity, model accuracy, and inference performance.</p>
+                <p style="color: #000000;">Monitor detection activity, model accuracy, and inference performance.</p>
             </div>
         </header>
 
@@ -371,10 +472,10 @@
                             </tr>
                         </thead>
 
-                        <tbody>
+                        <tbody id="historyTableBody">
                             <tr>
                                 <td colspan="5" class="muted">
-                                    Detection history will appear when logging is connected.
+                                    Loading detection history...
                                 </td>
                             </tr>
                         </tbody>
@@ -399,20 +500,57 @@
                     <div class="card-icon">▥</div>
                 </div>
 
-                <div class="analytics-placeholder">
+            <!-- Analytics Controls -->
+            <div class="analytics-controls">
 
-                    <div>
-                        <div class="analytics-icon">◔</div>
-
-                        <strong>Analytics Visualization</strong>
-
-                        <p class="muted small">
-                            Class distribution and detection trends
-                            will be displayed here.
-                        </p>
-                    </div>
-
+                <div>
+                    <label for="analyticsClass">Fruit Class</label>
+                    <select id="analyticsClass">
+                        <option value="all">All Fruits</option>
+                        <option value="Durian">Durian</option>
+                        <option value="Lemon">Lemon</option>
+                        <option value="Rambutan">Rambutan</option>
+                    </select>
                 </div>
+
+                <div>
+                    <label for="analyticsPeriod">Time Period</label>
+                    <select id="analyticsPeriod">
+                        <option value="all">All Time</option>
+                        <option value="7">Last 7 Days</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="analytics-summary">
+
+                <div class="metric-card">
+                    <span>Total Objects Detected</span>
+                    <strong id="analyticsTotal">0</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>Detection Runs</span>
+                    <strong id="analyticsRuns">0</strong>
+                </div>
+
+            </div>
+
+            <div class="analytics-chart-container">
+                <canvas id="fruitDistributionChart"></canvas>
+            </div>
+
+            <div class="analytics-details">
+                <h3>Analytics Details</h3>
+
+                <p class="muted small" id="analyticsMessage">
+                    Select a fruit class or time period to analyze your detection history.
+                </p>
+
+            </div>
 
             </section>
 
@@ -501,12 +639,6 @@
 <script src="js/navigation.js"></script>
 
 <script>
-
-    // Detection History Filters
-    document.getElementById('filter').onclick = () => {
-        alert('Filtering will be connected to detection-history data.');
-    };
-
     // Reset Filters
     document.getElementById('reset').onclick = () => {
 
@@ -518,6 +650,203 @@
     };
 
 </script>
+
+<!-- SUPABASE -->
+<script type="module">
+    import { supabase } from "./supabase.js";
+
+    const historyTableBody =
+        document.getElementById("historyTableBody");
+
+    const classFilter =
+        document.getElementById("classFilter");
+
+    let detectionHistory = [];
+
+    async function loadDetectionHistory() {
+        const { data: userData, error: userError } =
+            await supabase.auth.getUser();
+
+        if (userError || !userData.user) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        const { data, error } = await supabase
+            .from("detection_history")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("History retrieval failed:", error);
+
+            historyTableBody.innerHTML = `
+                <tr>
+                    <td colspan="5">
+                        Failed to load detection history.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        detectionHistory = data || [];
+
+        populateClassFilter();
+        displayDetectionHistory(detectionHistory);
+    }
+
+    // Add available fruit classes to the filter.
+    function populateClassFilter() {
+        const classes = ["Durian", "Lemon", "Rambutan"];
+
+        classes.forEach(className => {
+            const option = document.createElement("option");
+
+            option.value = className;
+            option.textContent = className;
+
+            classFilter.appendChild(option);
+        });
+    }
+
+    // Filter detection history based on search term, date range, and selected fruit class.
+    function applyHistoryFilters() {
+        const searchTerm = document
+            .getElementById("search")
+            .value
+            .toLowerCase()
+            .trim();
+
+        const fromDate = document.getElementById("from").value;
+        const toDate = document.getElementById("to").value;
+        const selectedClass = classFilter.value;
+
+        const filteredRecords = detectionHistory.filter(record => {
+            // Search filename or model name.
+            const matchesSearch =
+                record.original_filename.toLowerCase().includes(searchTerm) ||
+                record.model_name.toLowerCase().includes(searchTerm);
+
+            // Date filtering.
+            const recordDate = record.created_at.slice(0, 10);
+
+            const matchesFrom =
+                !fromDate || recordDate >= fromDate;
+
+            const matchesTo =
+                !toDate || recordDate <= toDate;
+
+            // Fruit class filtering.
+            const counts = record.class_counts || {};
+
+            const matchesClass =
+                !selectedClass || counts[selectedClass] > 0;
+
+            return (
+                matchesSearch &&
+                matchesFrom &&
+                matchesTo &&
+                matchesClass
+            );
+        });
+
+        displayDetectionHistory(filteredRecords);
+    }
+
+    document.getElementById("filter")
+    .addEventListener("click", applyHistoryFilters);
+
+
+    // Display records inside the history table.
+    function displayDetectionHistory(records) {
+        historyTableBody.innerHTML = "";
+
+        if (records.length === 0) {
+            historyTableBody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="muted">
+                        No detection history found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        records.forEach(record => {
+            const row = document.createElement("tr");
+
+            // Format detection date.
+            const date = new Date(record.created_at)
+                .toLocaleString();
+
+            // Get detected fruit classes.
+            const classCounts = record.class_counts || {};
+
+            const detectedClasses = Object.entries(classCounts)
+                .filter(([className, count]) => count > 0)
+                .map(([className, count]) =>
+                    `${className} (${count})`
+                );
+
+            const classText = detectedClasses.length > 0
+                ? detectedClasses.join(", ")
+                : "No objects detected";
+
+            // Create table cells.
+            const dateCell = document.createElement("td");
+            dateCell.textContent = date;
+
+            const imageCell = document.createElement("td");
+            imageCell.textContent = record.original_filename;
+
+            const modelInfo = document.createElement("small");
+            modelInfo.textContent =
+                `Model: ${record.model_name}`;
+
+            modelInfo.style.display = "block";
+            modelInfo.style.marginTop = "5px";
+            modelInfo.style.opacity = "0.65";
+
+            imageCell.appendChild(modelInfo);
+
+            const classCell = document.createElement("td");
+            classCell.textContent = classText;
+
+            const countCell = document.createElement("td");
+            countCell.textContent = record.object_count;
+
+            const confidenceCell = document.createElement("td");
+            confidenceCell.textContent =
+                `${record.confidence_threshold}%`;
+
+            row.appendChild(dateCell);
+            row.appendChild(imageCell);
+            row.appendChild(classCell);
+            row.appendChild(countCell);
+            row.appendChild(confidenceCell);
+
+            historyTableBody.appendChild(row);
+        });
+    }
+
+    // Filter records by selected fruit class.
+    classFilter.addEventListener("change", applyHistoryFilters);
+
+    // Reset filters and display all detection history.
+    document.getElementById("reset")
+    .addEventListener("click", () => {
+        document.getElementById("search").value = "";
+        document.getElementById("from").value = "";
+        document.getElementById("to").value = "";
+        classFilter.value = "";
+
+        displayDetectionHistory(detectionHistory);
+    });
+
+    loadDetectionHistory();
+</script>
+<!-- SUPABASE -->
 
 </body>
 </html>
