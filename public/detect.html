@@ -1,534 +1,236 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FruitVision | Object Detection</title>
-    <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        /* Detection Page */
-        .detect-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-            margin-bottom: 28px;
-        }
-
-        .detect-header h1 {
-            margin-bottom: 6px;
-        }
-
-        .detect-header p {
-            color: var(--muted, #9299a8);
-            margin: 0;
-        }
-
-        .detect-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 22px;
-        }
-
-        .detect-card {
-            background: var(--card, #171b26);
-            border: 1px solid var(--border, #292f3d);
-            border-radius: 14px;
-            padding: 22px;
-            min-width: 0;
-        }
-
-        .detect-card.full {
-            grid-column: 1 / -1;
-        }
-
-        .card-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .card-heading h2 {
-            font-size: 17px;
-            margin: 0;
-        }
-
-        .card-icon {
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
-            display: grid;
-            place-items: center;
-            background: rgba(99, 102, 241, .13);
-            color: #818cf8;
-            font-size: 19px;
-            flex-shrink: 0;
-        }
-
-        .detect-card select,
-        .detect-card input[type="file"] {
-            width: 100%;
-        }
-
-        .detect-card select {
-            padding: 12px;
-            border-radius: 8px;
-        }
-
-        .upload-area {
-            border: 1.5px dashed var(--border, #394150);
-            border-radius: 12px;
-            padding: 28px 16px;
-            text-align: center;
-            cursor: pointer;
-            transition: .2s ease;
-        }
-
-        .upload-area:hover {
-            border-color: #818cf8;
-            background: rgba(99, 102, 241, .06);
-        }
-
-        .upload-area input {
-            margin-top: 14px;
-            max-width: 100%;
-        }
-
-        .upload-icon {
-            font-size: 32px;
-            margin-bottom: 10px;
-        }
-
-        .upload-area strong {
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .muted {
-            color: var(--muted, #9299a8);
-        }
-
-        .small {
-            font-size: 12px;
-        }
-
-        .preview {
-            width: 100%;
-            max-height: 350px;
-            object-fit: contain;
-            border-radius: 10px;
-            margin-top: 16px;
-            background: #0c0f17;
-        }
-
-        .camera-container {
-            background: #0c0f17;
-            border-radius: 12px;
-            overflow: hidden;
-            min-height: 220px;
-            display: grid;
-            place-items: center;
-        }
-
-        .camera-container video {
-            width: 100%;
-            max-height: 350px;
-            object-fit: contain;
-        }
-
-        .camera-actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 14px;
-        }
-
-        .camera-actions button {
-            flex: 1;
-        }
-
-        .control-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
-
-        .confidence-value {
-            color: #818cf8;
-            font-weight: 700;
-            font-size: 18px;
-        }
-
-        .wide {
-            width: 100%;
-            accent-color: #818cf8;
-            cursor: pointer;
-        }
-
-        .range-labels {
-            display: flex;
-            justify-content: space-between;
-            color: var(--muted, #9299a8);
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin-top: 22px;
-        }
-
-        .stat-box {
-            background: var(--surface, #202635);
-            padding: 15px;
-            border-radius: 10px;
-        }
-
-        .stat-box span {
-            display: block;
-            color: var(--muted, #9299a8);
-            font-size: 12px;
-            margin-bottom: 8px;
-        }
-
-        .stat-box strong {
-            font-size: 22px;
-        }
-
-        .visualization {
-            min-height: 320px;
-            border-radius: 12px;
-            background: #0c0f17;
-            border: 1px solid var(--border, #292f3d);
-            display: grid;
-            place-items: center;
-            padding: 20px;
-            text-align: center;
-        }
-
-        .placeholder-icon {
-            font-size: 42px;
-            margin-bottom: 12px;
-            opacity: .6;
-        }
-
-        .status-text {
-            margin-top: 12px;
-            font-size: 13px;
-            min-height: 18px;
-        }
-
-        @media (max-width: 850px) {
-            .detect-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .detect-card.full {
-                grid-column: auto;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .camera-actions {
-                flex-direction: column;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="layout">
-
-    <aside class="sidebar" id="sidebar"></aside>
-
-    <main class="main">
-
-        <!-- Page Header -->
-        <header class="detect-header">
-            <div>
-                <h1>Object Detection</h1>
-                <p>Analyze fruit images using your trained detection models.</p>
-            </div>
-        </header>
-
-        <div class="detect-grid">
-
-            <!-- Model Selection -->
-            <section class="detect-card">
-
-                <div class="card-heading">
-                    <h2>Model Selection</h2>
-                    <div class="card-icon">◈</div>
-                </div>
-
-                <label for="modelSelect">Detection Model</label>
-
-                <select id="modelSelect">
-                    <option value="">Select model (models not connected)</option>
-                </select>
-
-                <p class="muted small">
-                    Select the trained ONNX model you want to use.
-                </p>
-
-            </section>
-
-            <!-- Confidence -->
-            <section class="detect-card">
-
-                <div class="card-heading">
-                    <h2>Detection Settings</h2>
-                    <div class="card-icon">⚙</div>
-                </div>
-
-                <div class="control-row">
-                    <label for="confidence">Confidence Threshold</label>
-                    <span class="confidence-value" id="confidenceValue">50%</span>
-                </div>
-
-                <input
-                    class="wide"
-                    id="confidence"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value="50"
-                >
-
-                <div class="range-labels">
-                    <span>0% - Low</span>
-                    <span>100% - High</span>
-                </div>
-
-                <p class="muted small">
-                    Adjust the minimum confidence required for a detection.
-                </p>
-
-            </section>
-
-            <!-- Single Image Upload -->
-            <section class="detect-card">
-
-                <div class="card-heading">
-                    <h2>Single Image Detection</h2>
-                    <div class="card-icon">▧</div>
-                </div>
-
-                <label class="upload-area" for="imageUpload">
-                    <div class="upload-icon">📁</div>
-                    <strong>Upload an image</strong>
-                    <span class="muted small">
-                        Choose an image from your device
-                    </span>
-                    <input
-                        type="file"
-                        id="imageUpload"
-                        accept="image/*"
-                    >
-                </label>
-
-                <img id="preview" class="preview" hidden>
-
-                <p id="uploadStatus" class="status-text muted"></p>
-
-            </section>
-
-            <!-- Multiple Image Upload -->
-            <section class="detect-card">
-
-                <div class="card-heading">
-                    <h2>Batch Image Detection</h2>
-                    <div class="card-icon">▤</div>
-                </div>
-
-                <label class="upload-area" for="multiUpload">
-                    <div class="upload-icon">🗂️</div>
-                    <strong>Upload multiple images</strong>
-                    <span class="muted small">
-                        Select multiple images for batch processing
-                    </span>
-                    <input
-                        type="file"
-                        id="multiUpload"
-                        accept="image/*"
-                        multiple
-                    >
-                </label>
-
-                <p id="multiStatus" class="status-text muted"></p>
-
-            </section>
-
-            <!-- Camera Detection -->
-            <section class="detect-card full">
-
-                <div class="card-heading">
-                    <h2>Real-Time Camera Detection</h2>
-                    <div class="card-icon">◉</div>
-                </div>
-
-                <div class="camera-container">
-                    <video
-                        id="camera"
-                        autoplay
-                        playsinline
-                        class="preview"
-                    ></video>
-                </div>
-
-                <div class="camera-actions">
-                    <button id="cameraStart">Start Camera</button>
-                    <button id="cameraStop" class="secondary">
-                        Stop Camera
-                    </button>
-                </div>
-
-                <p class="muted small">
-                    Camera streaming is available. Model inference will be
-                    connected separately.
-                </p>
-
-            </section>
-
-            <!-- Detection Statistics -->
-            <section class="detect-card full">
-
-                <div class="card-heading">
-                    <h2>Detection Overview</h2>
-                    <div class="card-icon">▥</div>
-                </div>
-
-                <div class="stats-grid">
-
-                    <div class="stat-box">
-                        <span>Detected Objects</span>
-                        <strong id="objectCount">—</strong>
-                    </div>
-
-                    <div class="stat-box">
-                        <span>Confidence Threshold</span>
-                        <strong id="confidenceStat">50%</strong>
-                    </div>
-
-                    <div class="stat-box">
-                        <span>Current Model</span>
-                        <strong id="currentModel">—</strong>
-                    </div>
-
-                </div>
-
-            </section>
-
-            <!-- Bounding Box Visualization -->
-            <section class="detect-card full">
-
-                <div class="card-heading">
-                    <h2>Detection Visualization</h2>
-                    <span class="muted small">Inference Output</span>
-                </div>
-
-                <div class="visualization">
-                    <div>
-                        <div class="placeholder-icon">▧</div>
-                        <strong>Detection Preview</strong>
-                        <p class="muted small">
-                            Uploaded images and their predicted bounding
-                            boxes will appear here after inference.
-                        </p>
-                    </div>
-                </div>
-
-            </section>
-
-        </div>
-
-    </main>
-
-</div>
-
-<script src="js/navigation.js"></script>
-
-<script>
-    // Single Image Upload
-    const upload = document.getElementById('imageUpload');
-    const preview = document.getElementById('preview');
-
-    upload.addEventListener('change', () => {
-        const file = upload.files[0];
-
-        if (file) {
-            preview.src = URL.createObjectURL(file);
-            preview.hidden = false;
-
-            document.getElementById('uploadStatus').textContent =
-                file.name + ' selected';
-        }
-    });
-
-    // Multiple Image Upload
-    document.getElementById('multiUpload')
-        .addEventListener('change', e => {
-            const count = e.target.files.length;
-
-            document.getElementById('multiStatus').textContent =
-                count + ' image(s) selected';
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detect</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout"><aside class="sidebar" id="sidebar"></aside><main class="main"><header class="topbar"><h1>Detect</h1></header><section class="section"><h2>Model Selection</h2>
+<select id="modelSelect">
+    <option value="durian">Durian</option>
+    <option value="lemon">Lemon</option>
+    <option value="rambutan">Rambutan</option>
+    <option value="combined">Combined (All Fruits)</option>
+</select>
+<p id="modelStatus" class="muted small">
+    Select a detection model to continue.
+</p></section><section class="section"><h2>Image Upload Detection</h2><div class="controls"><input type="file" id="imageUpload" accept="image/*"></div><div id="previewContainer" style="position:relative; display:inline-block; max-width:100%;" hidden>
+    <img id="preview" class="preview" style="display:block; max-width:100%;" >
+    <canvas id="detectionCanvas"
+        style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
+    </canvas>
+</div><p id="uploadStatus" class="muted"></p></section><section class="section"><h2>Multiple Image Detection</h2><input type="file" id="multiUpload" accept="image/*" multiple><p id="multiStatus" class="muted"></p></section><section class="section"><h2>Real-Time Camera Detection</h2><div class="controls"><button id="cameraStart">Start camera</button><button id="cameraStop" class="secondary">Stop camera</button></div><video id="camera" autoplay playsinline width="640" class="preview"></video><p class="muted small">Camera streaming and inference are not connected yet.</p></section><section class="section"><h2>Detection Controls</h2><label for="confidence">Confidence threshold: <span id="confidenceValue">50%</span></label><input class="wide" id="confidence" type="range" min="0" max="100" value="50"><div class="row"><span>Object count</span><strong id="objectCount">—</strong></div><p class="muted small">Bounding-box visualization and counting will be enabled when inference is connected.</p></section><section class="section"><h2>Bounding Box Visualization</h2><div class="placeholder">Detection boxes and labels will be rendered here after inference.</div></section></main></div><script src="js/navigation.js"></script><script>
+const upload = document.getElementById("imageUpload");
+const preview = document.getElementById("preview");
+const previewContainer = document.getElementById("previewContainer");
+const canvas = document.getElementById("detectionCanvas");
+const ctx = canvas.getContext("2d");
+
+const modelSelect = document.getElementById("modelSelect");
+const modelStatus = document.getElementById("modelStatus");
+const confidenceSlider = document.getElementById("confidence");
+
+// Available ONNX Models
+const modelRegistry = {
+    durian: "models/durian.onnx",
+    lemon: "models/lemon.onnx",
+    rambutan: "models/rambutan.onnx"
+};
+
+function getSelectedModelPaths() {
+    const selectedModel = modelSelect.value;
+
+    if (selectedModel === "combined") {
+        return Object.values(modelRegistry);
+    }
+
+    if (modelRegistry[selectedModel]) {
+        return [modelRegistry[selectedModel]];
+    }
+
+    return [];
+}
+
+const uploadStatus = document.getElementById("uploadStatus");
+const objectCount = document.getElementById("objectCount");
+const confidenceValue = document.getElementById("confidenceValue");
+
+// YOLO class mapping.
+const classNames = {
+    0: "Durian",
+    1: "Lemon",
+    2: "Rambutan"
+};
+
+// Update confidence display.
+confidenceSlider.oninput = () => {
+    confidenceValue.textContent = confidenceSlider.value + "%";
+};
+
+// Model Selection
+modelSelect.addEventListener("change", () => {
+    const selectedModel = modelSelect.value;
+
+    if (selectedModel === "combined") {
+        modelStatus.textContent =
+            "Combined mode selected: All three models will be used.";
+    } else {
+        modelStatus.textContent =
+            selectedModel.charAt(0).toUpperCase() +
+            selectedModel.slice(1) +
+            " model selected.";
+    }
+
+    console.log("Selected model:", selectedModel);
+
+    console.log("Selected model paths:", getSelectedModelPaths());
+});
+
+// Run detection when an image is selected.
+upload.addEventListener("change", async () => {
+    const file = upload.files[0];
+
+    if (!file) return;
+
+    const selectedModel = modelSelect.value;
+
+    if (!selectedModel) {
+        uploadStatus.textContent = "Please select a model first.";
+        return;
+    }
+
+    // Display uploaded image.
+    preview.src = URL.createObjectURL(file);
+    previewContainer.hidden = false;
+
+    preview.onload = async () => {
+        await detectImage(file);
+    };
+});
+
+async function detectImage(file) {
+    try {
+        uploadStatus.textContent = "Running detection...";
+        objectCount.textContent = "—";
+
+        // Prepare request.
+        const formData = new FormData();
+
+        formData.append("image", file);
+        formData.append("model", modelSelect.value);
+        formData.append("confidence", confidenceSlider.value);
+
+        // Send image to Node.js backend.
+        const response = await fetch("http://localhost:3000/api/detect", {
+            method: "POST",
+            body: formData
         });
 
-    // Confidence Threshold
-    const slider = document.getElementById('confidence');
+        const result = await response.json();
 
-    slider.addEventListener('input', () => {
-        const value = slider.value + '%';
+        if (!response.ok) {
+            throw new Error(result.details || result.error || "Detection failed");
+        }
 
-        document.getElementById('confidenceValue').textContent = value;
-        document.getElementById('confidenceStat').textContent = value;
+        console.log("DETECTION RESULT:", result);
+
+        // Update object count.
+        objectCount.textContent = result.objectCount;
+
+        // Draw detections.
+        drawDetections(result.detections);
+
+        uploadStatus.textContent =
+            "Detection completed: " + file.name;
+
+    } catch (error) {
+        console.error("Detection error:", error);
+        uploadStatus.textContent = "Error: " + error.message;
+    }
+}
+
+function drawDetections(detections) {
+    const imageWidth = preview.naturalWidth;
+    const imageHeight = preview.naturalHeight;
+
+    // Match canvas coordinates to original image dimensions.
+    canvas.width = imageWidth;
+    canvas.height = imageHeight;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const lineWidth = Math.max(2, imageWidth / 320);
+    const fontSize = Math.max(14, imageWidth / 35);
+
+    detections.forEach(detection => {
+        const {
+            classId,
+            confidence,
+            x1,
+            y1,
+            x2,
+            y2
+        } = detection;
+
+        const className = classNames[classId] || "Unknown";
+
+        // Draw bounding box.
+        ctx.strokeStyle = "#00ff66";
+        ctx.lineWidth = lineWidth;
+
+        ctx.strokeRect(
+            x1,
+            y1,
+            x2 - x1,
+            y2 - y1
+        );
+
+        // Draw label background.
+        const label = `${className} ${(confidence * 100).toFixed(1)}%`;
+
+        ctx.font = `bold ${fontSize}px Arial`;
+
+        const textWidth = ctx.measureText(label).width;
+        const labelHeight = fontSize * 1.5;
+
+        ctx.fillStyle = "#00ff66";
+
+        ctx.fillRect(
+            x1,
+            Math.max(0, y1 - labelHeight),
+            textWidth + 10,
+            labelHeight
+        );
+
+        // Draw label text.
+        ctx.fillStyle = "#000000";
+
+        ctx.fillText(
+            label,
+            x1 + 5,
+            Math.max(fontSize, y1 - labelHeight / 2 + fontSize / 3)
+        );
     });
+}
 
-    // Model Selection
-    document.getElementById('modelSelect')
-        .addEventListener('change', e => {
-            document.getElementById('currentModel').textContent =
-                e.target.value || '—';
+// Camera controls will be connected later.
+let stream;
+
+document.getElementById("cameraStart").onclick = async () => {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
         });
 
-    // Camera
-    let stream;
+        document.getElementById("camera").srcObject = stream;
 
-    document.getElementById('cameraStart').onclick = async () => {
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: true
-            });
+    } catch (error) {
+        alert("Could not start camera: " + error.message);
+    }
+};
 
-            document.getElementById('camera').srcObject = stream;
+document.getElementById("cameraStop").onclick = () => {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
 
-        } catch (error) {
-            alert('Could not start camera: ' + error.message);
-        }
-    };
-
-    document.getElementById('cameraStop').onclick = () => {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            stream = null;
-        }
-
-        document.getElementById('camera').srcObject = null;
-    };
+    document.getElementById("camera").srcObject = null;
+};
 </script>
-
 </body>
 </html>
