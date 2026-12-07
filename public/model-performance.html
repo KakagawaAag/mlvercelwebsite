@@ -1,1 +1,523 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Model Performance</title><link rel="stylesheet" href="css/style.css"></head><body><div class="layout"><aside class="sidebar" id="sidebar"></aside><main class="main"><header class="topbar"><h1>Model Performance</h1></header><section class="section"><h2>Detection History</h2><div class="controls"><input id="search" placeholder="Search detections"><input type="date" id="from"><input type="date" id="to"><select id="classFilter"><option value="">All classes</option></select><button id="filter" class="secondary">Filter</button><button id="reset" class="secondary">Reset</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Image</th><th>Detected classes</th><th>Count</th><th>Confidence</th></tr></thead><tbody><tr><td colspan="5" class="muted">Detection history will appear when logging is connected.</td></tr></tbody></table></div></section><div class="grid"><section class="section"><h2>Detection Analytics</h2><div class="placeholder">Class distribution and detection trends will appear here.</div></section><section class="section"><h2>Model Performance Dashboard</h2><div class="list"><div class="row"><span>Precision</span><span class="tag">—</span></div><div class="row"><span>Recall</span><span class="tag">—</span></div><div class="row"><span>mAP</span><span class="tag">—</span></div><div class="row"><span>Average inference time</span><span class="tag">—</span></div></div><p class="muted small">Metrics need to be supplied by the model or evaluation pipeline.</p></section></div></main></div><script src="js/navigation.js"></script><script>document.getElementById('filter').onclick=()=>alert('Filtering will be connected to detection-history data.');document.getElementById('reset').onclick=()=>{document.querySelectorAll('input,select').forEach(x=>x.value='');};</script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FruitVision | Model Performance</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* Page Header */
+        .performance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 28px;
+        }
+
+        .performance-header h1 {
+            margin-bottom: 6px;
+        }
+
+        .performance-header p {
+            color: var(--muted, #9299a8);
+            margin: 0;
+        }
+
+        /* Dashboard Layout */
+        .performance-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .performance-card {
+            background: var(--card, #171b26);
+            border: 1px solid var(--border, #292f3d);
+            border-radius: 14px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .performance-card.full {
+            grid-column: 1 / -1;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            font-size: 17px;
+            margin: 0;
+        }
+
+        .card-description {
+            color: var(--muted, #9299a8);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: rgba(99, 102, 241, .13);
+            color: #818cf8;
+            font-size: 19px;
+        }
+
+        /* Metrics */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .metric-card {
+            background: var(--card, #171b26);
+            border: 1px solid var(--border, #292f3d);
+            border-radius: 12px;
+            padding: 18px;
+        }
+
+        .metric-card span {
+            display: block;
+            color: var(--muted, #9299a8);
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .metric-card strong {
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .metric-card small {
+            display: block;
+            margin-top: 8px;
+            color: var(--muted, #9299a8);
+            font-size: 11px;
+        }
+
+        /* History Filters */
+        .filter-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto auto;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .filter-container input,
+        .filter-container select {
+            width: 100%;
+            min-width: 0;
+            padding: 11px;
+            border-radius: 8px;
+        }
+
+        .filter-container button {
+            white-space: nowrap;
+        }
+
+        /* Table */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border, #292f3d);
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border, #292f3d);
+            font-size: 13px;
+        }
+
+        th {
+            color: var(--muted, #9299a8);
+            background: rgba(255,255,255,.025);
+            font-weight: 600;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: rgba(255,255,255,.025);
+        }
+
+        /* Analytics Placeholders */
+        .analytics-placeholder {
+            min-height: 260px;
+            background: #0c0f17;
+            border: 1px solid var(--border, #292f3d);
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .analytics-icon {
+            font-size: 38px;
+            margin-bottom: 12px;
+            opacity: .6;
+        }
+
+        .analytics-placeholder strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        /* Performance List */
+        .performance-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .performance-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 17px 0;
+            border-bottom: 1px solid var(--border, #292f3d);
+        }
+
+        .performance-row:last-child {
+            border-bottom: none;
+        }
+
+        .performance-row span:first-child {
+            color: var(--muted, #9299a8);
+            font-size: 13px;
+        }
+
+        .metric-value {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .muted {
+            color: var(--muted, #9299a8);
+        }
+
+        .small {
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .filter-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 850px) {
+            .performance-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .performance-card.full {
+                grid-column: auto;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .filter-container {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .metric-card strong {
+                font-size: 21px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <main class="main">
+
+        <!-- Header -->
+        <header class="performance-header">
+            <div>
+                <h1>Model Performance</h1>
+                <p>Monitor detection activity, model accuracy, and inference performance.</p>
+            </div>
+        </header>
+
+        <!-- Performance Metrics -->
+        <div class="metrics-grid">
+
+            <div class="metric-card">
+                <span>Precision</span>
+                <strong id="precision">—</strong>
+                <small>Detection accuracy</small>
+            </div>
+
+            <div class="metric-card">
+                <span>Recall</span>
+                <strong id="recall">—</strong>
+                <small>Detection coverage</small>
+            </div>
+
+            <div class="metric-card">
+                <span>Mean Average Precision</span>
+                <strong id="map">—</strong>
+                <small>Overall model performance</small>
+            </div>
+
+            <div class="metric-card">
+                <span>Inference Time</span>
+                <strong id="inferenceTime">—</strong>
+                <small>Average processing time</small>
+            </div>
+
+        </div>
+
+        <div class="performance-grid">
+
+            <!-- Detection History -->
+            <section class="performance-card full">
+
+                <div class="card-header">
+                    <div>
+                        <h2>Detection History</h2>
+                        <p class="card-description">
+                            Review previously processed images and detection results.
+                        </p>
+                    </div>
+
+                    <div class="card-icon">▤</div>
+                </div>
+
+                <!-- Filters -->
+                <div class="filter-container">
+
+                    <input
+                        type="text"
+                        id="search"
+                        placeholder="Search detections..."
+                    >
+
+                    <input type="date" id="from">
+
+                    <input type="date" id="to">
+
+                    <select id="classFilter">
+                        <option value="">All classes</option>
+                    </select>
+
+                    <button id="filter" class="secondary">
+                        Filter
+                    </button>
+
+                    <button id="reset" class="secondary">
+                        Reset
+                    </button>
+
+                </div>
+
+                <!-- History Table -->
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Image</th>
+                                <th>Detected Classes</th>
+                                <th>Count</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td colspan="5" class="muted">
+                                    Detection history will appear when logging is connected.
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- Detection Analytics -->
+            <section class="performance-card">
+
+                <div class="card-header">
+                    <div>
+                        <h2>Detection Analytics</h2>
+                        <p class="card-description">
+                            Distribution of detected fruit classes and activity trends.
+                        </p>
+                    </div>
+
+                    <div class="card-icon">▥</div>
+                </div>
+
+                <div class="analytics-placeholder">
+
+                    <div>
+                        <div class="analytics-icon">◔</div>
+
+                        <strong>Analytics Visualization</strong>
+
+                        <p class="muted small">
+                            Class distribution and detection trends
+                            will be displayed here.
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Model Performance Dashboard -->
+            <section class="performance-card">
+
+                <div class="card-header">
+                    <div>
+                        <h2>Model Performance</h2>
+                        <p class="card-description">
+                            Evaluation metrics from your trained models.
+                        </p>
+                    </div>
+
+                    <div class="card-icon">◈</div>
+                </div>
+
+                <div class="performance-list">
+
+                    <div class="performance-row">
+                        <span>Precision</span>
+                        <strong class="metric-value" id="precisionDetail">—</strong>
+                    </div>
+
+                    <div class="performance-row">
+                        <span>Recall</span>
+                        <strong class="metric-value" id="recallDetail">—</strong>
+                    </div>
+
+                    <div class="performance-row">
+                        <span>mAP</span>
+                        <strong class="metric-value" id="mapDetail">—</strong>
+                    </div>
+
+                    <div class="performance-row">
+                        <span>Average Inference Time</span>
+                        <strong class="metric-value" id="inferenceDetail">—</strong>
+                    </div>
+
+                </div>
+
+                <p class="muted small">
+                    Performance metrics must be supplied by the model
+                    evaluation pipeline.
+                </p>
+
+            </section>
+
+            <!-- Future Model Comparison -->
+            <section class="performance-card full">
+
+                <div class="card-header">
+                    <div>
+                        <h2>Model Comparison</h2>
+                        <p class="card-description">
+                            Compare the performance of your available detection models.
+                        </p>
+                    </div>
+
+                    <div class="card-icon">⇄</div>
+                </div>
+
+                <div class="analytics-placeholder">
+
+                    <div>
+                        <div class="analytics-icon">▥</div>
+
+                        <strong>Model Comparison Chart</strong>
+
+                        <p class="muted small">
+                            Durian, Lemon, and Rambutan model
+                            performance comparisons will appear here.
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script src="js/navigation.js"></script>
+
+<script>
+
+    // Detection History Filters
+    document.getElementById('filter').onclick = () => {
+        alert('Filtering will be connected to detection-history data.');
+    };
+
+    // Reset Filters
+    document.getElementById('reset').onclick = () => {
+
+        document.getElementById('search').value = '';
+        document.getElementById('from').value = '';
+        document.getElementById('to').value = '';
+        document.getElementById('classFilter').value = '';
+
+    };
+
+</script>
+
+</body>
+</html>

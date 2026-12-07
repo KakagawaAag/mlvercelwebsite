@@ -1,14 +1,220 @@
+
 <!DOCTYPE html>
 <html>
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Dashboard</title>
-        <link rel="stylesheet" href="css/style.css">
-    </head>
-    <body>
-        <div class="layout"><aside class="sidebar" id="sidebar"></aside><main class="main"><header class="topbar"><h1>Overview</h1><span class="muted">Object Detection Workspace</span></header><div class="grid"><div class="stat"><h3>Total detections</h3><strong id="detections">—</strong></div><div class="stat"><h3>Images processed</h3><strong id="images">—</strong></div><div class="stat"><h3>Active model</h3><strong id="model">Not configured</strong></div><div class="stat"><h3>Users</h3><strong id="users">—</strong></div></div><section class="section"><h2>Quick access</h2><div class="grid"><a class="panel" href="detect.html"><h3>Detect</h3><p class="muted">Upload images or use camera detection.</p></a><a class="panel" href="model-performance.html"><h3>Model Performance</h3><p class="muted">Review history and analytics.</p></a><a class="panel" href="user-management.html"><h3>User Management</h3><p class="muted">Manage system users.</p></a></div></section><section class="section"><h2>Activity</h2><div class="placeholder">Detection activity will appear here when history storage is connected.</div></section></main>
-        </div>
-        <script src="js/navigation.js"></script>
-    </body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .overview-slider {
+            width: 100%;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+
+        .overview-track {
+            display: flex;
+            transition: transform 0.4s ease;
+        }
+
+        .overview-card {
+            min-width: 100%;
+            min-height: 400px;
+            box-sizing: border-box;
+
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+
+            padding: 30px;
+            border-radius: 12px;
+            color: white;
+            text-align: left;
+            gap: 10px;
+        }
+
+        .overview-card h2 {
+                font-size: 32px;
+                margin: 0 0 15px 0;
+        }
+
+            .overview-card h3 {
+                font-size: 20px;
+                margin: 10px 0 0 0;
+            }
+
+            .overview-card h4 {
+                font-size: 15px;
+                font-weight: normal;
+                line-height: 1.6;
+                margin: 0;
+            }
+
+        .durian {
+            background-color: #526B42;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.58), rgba(0, 0, 0, 0.58)),
+                url("https://images.unsplash.com/photo-1623312086627-32dc9da0da32?auto=format&fit=crop&w=1600&q=85");
+        }
+
+        .lemon {
+            background-color: #B69A32;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.58), rgba(0, 0, 0, 0.58)),
+                url("https://images.unsplash.com/photo-1454944338482-a69bb95894af?auto=format&fit=crop&w=1600&q=85");
+        }
+
+        .rambutan {
+            background-color: #A74750;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.58), rgba(0, 0, 0, 0.58)),
+                url("https://images.pexels.com/photos/36932523/pexels-photo-36932523/free-photo-of-vibrant-green-rambutan-fruit-on-stone-surface.jpeg?auto=compress&dpr=1&w=1600");
+        }
+
+        .durian,
+        .lemon,
+        .rambutan {
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .slider-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .slider-controls button,
+        .previous-panel {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .previous-panel {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="main">
+
+            <header class="topbar">
+                <div>
+                    <h1>Overview</h1>
+                    <span class="muted">Object Detection Workspace</span>
+                </div>
+            </header>
+
+            <button class="previous-panel" type="button"
+                onclick="window.history.back()">
+                ← Log Out
+            </button>
+
+            <!-- Overview Slider -->
+            <section class="section">
+                <div class="overview-slider">
+                    <div class="overview-track" id="overviewTrack">
+
+                        <div class="overview-card durian">
+                            <h2>Durian</h2>
+                            <h3>Vision</h3>
+                            <h4>To harvest Durian efficiently while reducing workload and ergonomic hazards.
+
+                            </h4>
+                            
+                            <h3>Mission</h3>
+                            <h4>To create an automatic sorting system that separates durian from other harvests.
+
+                            </h4>
+
+                            <h3>Overview</h3>
+                            <h4>Durian is called the King of Fruits for its crown, and it must be handled like one. The traditional method of harvesting durian has led to life-threatening hazards.</h4>
+                        </div>
+
+                        <div class="overview-card lemon">
+                            <h2>Lemon</h2>
+                            <h3>Vision</h3>
+                            <h4>To harvest lemons far more effectively, increasing productivity and daily harvest and procurement quantities.
+
+                            </h4>
+                            
+                            <h3>Mission</h3>
+                            <h4>To create an automatic sorting system that separates lemons from other harvests.
+
+                            </h4>
+
+                            <h3>Overview</h3>
+                            <h4>When lemons give you life, take the opportunity to develop a clear and efficient goal. Structure your sorting system with this website model.</h4>
+                        </div>
+
+                        <div class="overview-card rambutan">
+                            <h2>Rambutan</h2>
+                            <h3>Vision</h3>
+                            <h4>To harvest rambutan without worrying about sorting them in storage.
+
+                            </h4>
+                            
+                            <h3>Mission</h3>
+                            <h4>To create an automatic sorting system that separates rambutan from other harvests.
+
+                            </h4>
+
+                            <h3>Overview</h3>
+                            <h4>Rambutan is derived from the Malay word “hair”. Do not lose yours trying to manually sort rambutan into their own storage; try our model.</h4>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="slider-controls">
+                    <button type="button" onclick="moveSlide(-1)">
+                        Previous
+                    </button>
+
+                    <span id="slideNumber">1 / 3</span>
+
+                    <button type="button" onclick="moveSlide(1)">
+                        Next
+                    </button>
+                </div>
+            </section>
+    </main>
+
+    <script>
+        let currentSlide = 0;
+        const totalSlides = 3;
+
+        function moveSlide(direction) {
+            currentSlide += direction;
+
+            if (currentSlide < 0) {
+                currentSlide = 0;
+            }
+
+            if (currentSlide >= totalSlides) {
+                currentSlide = totalSlides - 1;
+            }
+
+            document.getElementById("overviewTrack").style.transform =
+                `translateX(-${currentSlide * 100}%)`;
+
+            document.getElementById("slideNumber").textContent =
+                `${currentSlide + 1} / ${totalSlides}`;
+        }
+    </script>
+
+    <script src="js/navigation.js"></script>
+</body>
 </html>
