@@ -54,6 +54,8 @@ async function runDetection(imageBuffer, modelName, confidenceThreshold) {
     // 3. Store detections from all selected models.
     let allDetections = [];
 
+    let totalInferenceTimeMs = 0;
+
     // 4. Run each selected model.
     for (const name of selectedModels) {
 
@@ -62,9 +64,16 @@ async function runDetection(imageBuffer, modelName, confidenceThreshold) {
         const inputName = session.inputNames[0];
         const outputName = session.outputNames[0];
 
+        // Measure actual ONNX model inference time.
+        const inferenceStart = performance.now();
+
         const results = await session.run({
             [inputName]: processed.tensor
         });
+
+        const inferenceEnd = performance.now();
+
+        totalInferenceTimeMs += inferenceEnd - inferenceStart;
 
         // 5. Decode predictions.
         const detections = decodePredictions(
@@ -100,7 +109,8 @@ async function runDetection(imageBuffer, modelName, confidenceThreshold) {
         objectCount: filteredDetections.length,
         imageWidth: processed.originalWidth,
         imageHeight: processed.originalHeight,
-        modelsUsed: selectedModels
+        modelsUsed: selectedModels,
+        inferenceTimeMs: totalInferenceTimeMs
     };
 }
 

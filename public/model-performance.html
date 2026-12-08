@@ -398,35 +398,6 @@
             </div>
         </header>
 
-        <!-- Performance Metrics -->
-        <div class="metrics-grid">
-
-            <div class="metric-card">
-                <span>Precision</span>
-                <strong id="precision">—</strong>
-                <small>Detection accuracy</small>
-            </div>
-
-            <div class="metric-card">
-                <span>Recall</span>
-                <strong id="recall">—</strong>
-                <small>Detection coverage</small>
-            </div>
-
-            <div class="metric-card">
-                <span>Mean Average Precision</span>
-                <strong id="map">—</strong>
-                <small>Overall model performance</small>
-            </div>
-
-            <div class="metric-card">
-                <span>Inference Time</span>
-                <strong id="inferenceTime">—</strong>
-                <small>Average processing time</small>
-            </div>
-
-        </div>
-
         <div class="performance-grid">
 
             <!-- Detection History -->
@@ -439,7 +410,6 @@
                             Review previously processed images and detection results.
                         </p>
                     </div>
-
                     <div class="card-icon">▤</div>
                 </div>
 
@@ -470,11 +440,16 @@
 
                 </div>
 
+                <!-- Export Button -->
+                <button type="button" id="exportCsvBtn">
+                    <i class="fas fa-file-csv"></i>
+                    Export Detection History (CSV)
+                </button>
+
                 <!-- History Table -->
                 <div class="table-wrap">
-
+                    
                     <table>
-
                         <thead>
                             <tr>
                                 <th>Date</th>
@@ -482,13 +457,251 @@
                                 <th>Detected Classes</th>
                                 <th>Count</th>
                                 <th>Confidence</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
 
                         <tbody id="historyTableBody">
                             <tr>
-                                <td colspan="5" class="muted">
+                                <td colspan="6" class="muted">
                                     Loading detection history...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+
+                <!-- Incorrect Detection Feedback Dialog -->
+                <dialog id="feedbackDialog">
+
+                    <div class="feedback-dialog-content">
+
+                        <h2 style="color: #222222;">Report Incorrect Detection</h2>
+
+                        <p style="color: #222222;">
+                            Help improve FruitVision by reporting an incorrect
+                            detection result.
+                        </p>
+
+                        <form id="feedbackForm">
+
+                            <!-- Feedback Type -->
+                            <label for="feedbackType" style="color: #222222;">
+                                Type of Issue
+                            </label>
+
+                            <select id="feedbackType" required>
+                                <option value="">Select an issue</option>
+                                <option value="incorrect_label">
+                                    Incorrect Label
+                                </option>
+                                <option value="false_detection">
+                                    False Detection
+                                </option>
+                                <option value="missed_object">
+                                    Missed Object
+                                </option>
+                            </select>
+
+                            <!-- Reported Class -->
+                            <label for="reportedClass" style="color: #222222;">
+                                Reported Fruit Class
+                            </label>
+
+                            <select id="reportedClass">
+                                <option value="">Select a fruit</option>
+                                <option value="Durian">Durian</option>
+                                <option value="Lemon">Lemon</option>
+                                <option value="Rambutan">Rambutan</option>
+                            </select>
+
+                            <!-- Correct Class -->
+                            <label for="correctClass" style="color: #222222;">
+                                Correct Fruit Class
+                            </label>
+
+                            <select id="correctClass">
+                                <option value="">Select a fruit</option>
+                                <option value="Durian">Durian</option>
+                                <option value="Lemon">Lemon</option>
+                                <option value="Rambutan">Rambutan</option>
+                            </select>
+
+                            <!-- Description -->
+                            <label for="feedbackDescription" style="color: #222222;">
+                                Description
+                            </label>
+
+                            <textarea
+                                id="feedbackDescription"
+                                placeholder="Describe what went wrong..."
+                                rows="4"
+                                required
+                            ></textarea>
+
+                            <!-- Buttons -->
+                            <div class="feedback-actions">
+
+                                <button type="submit">
+                                    Submit Feedback
+                                </button>
+
+                                <button
+                                    type="button"
+                                    id="closeFeedbackDialog"
+                                >
+                                    Cancel
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </dialog>
+                
+
+                <!-- Original Detection Details Dialog -->
+                <dialog id="originalDetectionDialog">
+
+                    <div class="feedback-dialog-content">
+
+                        <h2 style="color: #222222;">Feedback Report Details</h2>
+
+                        <p style="color: #222222;">
+                            Review the feedback and its associated
+                            original detection record.
+                        </p>
+
+                        <!-- Feedback Information -->
+                        <h3 style="color: #222222;">Submitted Feedback</h3>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Issue Type:</strong>
+                            <span id="detailFeedbackType" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Description:</strong>
+                            <span id="detailFeedbackDescription" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Status:</strong>
+                            <span id="detailFeedbackStatus" style="color: #222222;"></span>
+                        </p>
+
+                        <hr>
+
+                        <!-- Original Detection Information -->
+                        <h3 style="color: #222222;">Original Detection Record</h3>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Detection ID:</strong>
+                            <span id="detailDetectionId" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Filename:</strong>
+                            <span id="detailFilename" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Model:</strong>
+                            <span id="detailModel" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Date:</strong>
+                            <span id="detailDetectionDate" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Object Count:</strong>
+                            <span id="detailObjectCount" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong style="color: #222222;">Confidence Threshold:</strong>
+                            <span id="detailConfidence" style="color: #222222;"></span>
+                        </p>
+
+                        <p style="color: #222222;">
+                            <strong>Inference Time:</strong>
+                            <span id="detailInferenceTime"></span>
+                        </p>
+
+                        <!-- Original Image -->
+                        <h3 style="color: #222222;">Original Image</h3>
+
+                        <img
+                            id="detailOriginalImage"
+                            alt="Original detection image"
+                            style="
+                                width: 100%;
+                                max-height: 350px;
+                                object-fit: contain;
+                                border-radius: 10px;
+                            "
+                        >
+
+                        <!-- Detection Results -->
+                        <h3 style="color: #222222;">Original Detection Results</h3>
+
+                        <pre id="detailDetectionResults"></pre>
+
+                        <div class="feedback-actions">
+
+                            <button
+                                type="button"
+                                id="closeOriginalDetectionDialog"
+                            >
+                                Close
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </dialog>
+
+                </div>
+
+            </section>
+
+
+            <!-- Incorrect Detection Feedback History -->
+            <section class="performance-card full">
+
+                <div class="section-header">
+                    <h2>Incorrect Detection Feedback</h2>
+
+                    <p>
+                        Review previously submitted reports and inspect
+                        their original detection records.
+                    </p>
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Date Reported</th>
+                                <th>Original Image</th>
+                                <th>Issue Type</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="feedbackHistoryTableBody">
+                            <tr>
+                                <td colspan="6" class="muted">
+                                    Loading feedback history...
                                 </td>
                             </tr>
                         </tbody>
@@ -548,6 +761,24 @@
                 <div class="metric-card">
                     <span>Detection Runs</span>
                     <strong id="analyticsRuns">0</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>Durian Inference Time</span>
+                    <strong id="durianInferenceTime">—</strong>
+                    <small>Average execution time (ms)</small>
+                </div>
+
+                <div class="metric-card">
+                    <span>Lemon Inference Time</span>
+                    <strong id="lemonInferenceTime">—</strong>
+                    <small>Average execution time (ms)</small>
+                </div>
+
+                <div class="metric-card">
+                    <span>Rambutan Inference Time</span>
+                    <strong id="rambutanInferenceTime">—</strong>
+                    <small>Average execution time (ms)</small>
                 </div>
 
             </div>
@@ -675,6 +906,7 @@
                                 src="images/model-performance/yolo11n-confusion-matrix.png"
                                 alt="YOLO11n confusion matrix"
                                 style="width: 100%; height: auto; border-radius: 10px;"
+                                class="zoomable-image"
                             >
                         </div>
 
@@ -685,6 +917,7 @@
                                 src="images/model-performance/yolo11s-confusion-matrix.png"
                                 alt="YOLO11s confusion matrix"
                                 style="width: 100%; height: auto; border-radius: 10px;"
+                                class="zoomable-image"
                             >
                         </div>
 
@@ -695,6 +928,7 @@
                                 src="images/model-performance/yolo11m-confusion-matrix.png"
                                 alt="YOLO11m confusion matrix"
                                 style="width: 100%; height: auto; border-radius: 10px;"
+                                class="zoomable-image"
                             >
                         </div>
 
@@ -766,7 +1000,256 @@
         document.getElementById("classFilter");
 
     let detectionHistory = [];
+    let filteredDetectionHistory = [];
     let fruitChart = null;
+    let selectedDetectionId = null;
+    let feedbackHistory = [];
+
+
+    async function openFeedbackDetails(feedback) {
+
+        // Retrieve the associated detection record.
+        const detection = Array.isArray(feedback.detection_history)
+            ? feedback.detection_history[0]
+            : feedback.detection_history;
+
+        if (!detection) {
+            alert("The original detection record could not be found.");
+            return;
+        }
+
+        // Map feedback types to readable labels.
+        const issueTypes = {
+            incorrect_label: "Incorrect Label",
+            false_detection: "False Detection",
+            missed_object: "Missed Object"
+        };
+
+        // Populate feedback information.
+        document.getElementById("detailFeedbackType").textContent =
+            issueTypes[feedback.feedback_type] ||
+            feedback.feedback_type;
+
+        document.getElementById("detailFeedbackDescription").textContent =
+            feedback.description;
+
+        document.getElementById("detailFeedbackStatus").textContent =
+            feedback.status;
+
+        // Populate original detection information.
+        document.getElementById("detailDetectionId").textContent =
+            detection.id;
+
+        document.getElementById("detailFilename").textContent =
+            detection.original_filename;
+
+        document.getElementById("detailModel").textContent =
+            detection.model_name;
+
+        document.getElementById("detailDetectionDate").textContent =
+            new Date(detection.created_at).toLocaleString();
+
+        document.getElementById("detailObjectCount").textContent =
+            detection.object_count;
+
+        document.getElementById("detailConfidence").textContent =
+            `${detection.confidence_threshold}%`;
+
+        document.getElementById("detailInferenceTime").textContent =
+            detection.inference_time_ms != null
+                ? `${detection.inference_time_ms} ms`
+                : "Not available";
+
+        // Display original detection results.
+        document.getElementById("detailDetectionResults").textContent =
+            JSON.stringify({
+                class_counts: detection.class_counts,
+                detections: detection.detections
+            }, null, 2);
+
+        // Retrieve the original image from private Supabase Storage.
+        const imageElement = document.getElementById(
+            "detailOriginalImage"
+        );
+
+        imageElement.removeAttribute("src");
+        imageElement.alt = "Original detection image";
+
+        const { data: imageData, error: imageError } =
+            await supabase.storage
+                .from("detection-images")
+                .createSignedUrl(detection.image_path, 3600);
+
+        if (imageError) {
+            console.error("Original image retrieval failed:", imageError);
+
+            imageElement.alt = "Unable to load original detection image";
+        } else {
+            imageElement.src = imageData.signedUrl;
+        }
+
+        // Open the dialog.
+        document
+            .getElementById("originalDetectionDialog")
+            .showModal();
+
+        console.log("Reopened feedback report:", feedback);
+        console.log("Associated detection record:", detection);
+    }
+
+    document
+    .getElementById("closeOriginalDetectionDialog")
+    .addEventListener("click", () => {
+
+        document
+            .getElementById("originalDetectionDialog")
+            .close();
+    });
+
+    function displayFeedbackHistory(records) {
+
+        const tableBody = document.getElementById(
+            "feedbackHistoryTableBody"
+        );
+
+        tableBody.innerHTML = "";
+
+        if (records.length === 0) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="muted">
+                        No feedback reports found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        records.forEach(feedback => {
+
+            const row = document.createElement("tr");
+
+            // Retrieve the associated detection record.
+            const detection = feedback.detection_history;
+
+            // Format feedback date.
+            const dateCell = document.createElement("td");
+
+            dateCell.textContent = new Date(
+                feedback.created_at
+            ).toLocaleString();
+
+            // Original image filename.
+            const imageCell = document.createElement("td");
+
+            imageCell.textContent = detection
+                ? detection.original_filename
+                : "Detection record unavailable";
+
+            // Feedback issue type.
+            const typeCell = document.createElement("td");
+
+            const issueTypes = {
+                incorrect_label: "Incorrect Label",
+                false_detection: "False Detection",
+                missed_object: "Missed Object"
+            };
+
+            typeCell.textContent =
+                issueTypes[feedback.feedback_type] ||
+                feedback.feedback_type;
+
+            // Feedback description.
+            const descriptionCell = document.createElement("td");
+
+            descriptionCell.textContent = feedback.description;
+
+            // Feedback status.
+            const statusCell = document.createElement("td");
+
+            statusCell.textContent = feedback.status;
+
+            // Reopen feedback action.
+            const actionCell = document.createElement("td");
+
+            const viewButton = document.createElement("button");
+
+            viewButton.type = "button";
+            viewButton.textContent = "View Feedback";
+            viewButton.className = "secondary-btn";
+
+            viewButton.addEventListener("click", () => {
+                openFeedbackDetails(feedback);
+            });
+
+            actionCell.appendChild(viewButton);
+
+            // Assemble row.
+            row.appendChild(dateCell);
+            row.appendChild(imageCell);
+            row.appendChild(typeCell);
+            row.appendChild(descriptionCell);
+            row.appendChild(statusCell);
+            row.appendChild(actionCell);
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // Load detection history and feedback history on page load.
+    async function loadFeedbackHistory() {
+
+        // Verify the logged-in user.
+        const { data: userData, error: userError } =
+            await supabase.auth.getUser();
+
+        if (userError || !userData.user) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        // Retrieve feedback and its associated detection record.
+        const { data, error } = await supabase
+            .from("detection_feedback")
+            .select(`
+                *,
+                detection_history (
+                    id,
+                    original_filename,
+                    image_path,
+                    model_name,
+                    object_count,
+                    class_counts,
+                    detections,
+                    confidence_threshold,
+                    inference_time_ms,
+                    created_at
+                )
+            `)
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("Feedback retrieval failed:", error);
+
+            feedbackHistoryTableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="muted">
+                        Failed to load feedback history.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        feedbackHistory = data || [];
+
+        displayFeedbackHistory(feedbackHistory);
+        console.log(
+            "Retrieved feedback records:",
+            feedbackHistory
+        )
+    }
 
     async function loadDetectionHistory() {
         const { data: userData, error: userError } =
@@ -798,7 +1281,7 @@
         detectionHistory = data || [];
 
         populateClassFilter();
-        displayDetectionHistory(detectionHistory);
+        applyHistoryFilters();
         updateAnalytics();
     }
 
@@ -828,7 +1311,7 @@
         const toDate = document.getElementById("to").value;
         const selectedClass = classFilter.value;
 
-        const filteredRecords = detectionHistory.filter(record => {
+        filteredDetectionHistory = detectionHistory.filter(record => {
             // Search filename or model name.
             const matchesSearch =
                 record.original_filename.toLowerCase().includes(searchTerm) ||
@@ -857,21 +1340,117 @@
             );
         });
 
-        displayDetectionHistory(filteredRecords);
+        displayDetectionHistory(filteredDetectionHistory);
     }
+
+    
+function exportDetectionHistoryCSV() {
+
+        // Check whether there are records to export.
+        if (filteredDetectionHistory.length === 0) {
+            alert("There are no detection records to export.");
+            return;
+        }
+
+        // CSV column headers.
+        const headers = [
+            "Detection Date",
+            "Image Filename",
+            "Model",
+            "Detected Classes",
+            "Durian Count",
+            "Lemon Count",
+            "Rambutan Count",
+            "Total Object Count",
+            "Confidence Threshold (%)",
+            "Inference Time (ms)"
+        ];
+
+        // Convert each detection record into a CSV row.
+        const rows = filteredDetectionHistory.map(record => {
+
+            const counts = record.class_counts || {};
+
+            return [
+                new Date(record.created_at).toLocaleString(),
+                record.original_filename,
+                record.model_name,
+                Object.entries(counts)
+                    .filter(([className, count]) => count > 0)
+                    .map(([className, count]) => `${className} (${count})`)
+                    .join(", ") || "No objects detected",
+                counts.Durian || 0,
+                counts.Lemon || 0,
+                counts.Rambutan || 0,
+                record.object_count,
+                record.confidence_threshold,
+                record.inference_time_ms ?? "N/A"
+            ];
+
+        });
+
+        // Escape CSV values to handle commas, quotes, and newlines.
+        function escapeCSV(value) {
+
+            const text = String(value ?? "");
+
+            return `"${text.replace(/"/g, '""')}"`;
+
+        }
+
+        // Combine headers and records into CSV content.
+        const csvContent = [
+            headers,
+            ...rows
+        ]
+        .map(row => row.map(escapeCSV).join(","))
+        .join("\r\n");
+
+        // Add UTF-8 BOM for better Excel compatibility.
+        const blob = new Blob(
+            ["\uFEFF" + csvContent],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        // Generate download link.
+        const downloadUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = `FruitVision_Detection_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(downloadUrl);
+
+        console.log(
+            "CSV report exported:",
+            filteredDetectionHistory.length,
+            "records"
+        );
+
+    }
+
+    document
+    .getElementById("exportCsvBtn")
+    .addEventListener("click", exportDetectionHistoryCSV);
 
     document.getElementById("filter")
     .addEventListener("click", applyHistoryFilters);
 
 
     // Display records inside the history table.
+        
     function displayDetectionHistory(records) {
         historyTableBody.innerHTML = "";
 
         if (records.length === 0) {
             historyTableBody.innerHTML = `
                 <tr>
-                    <td colspan="5" class="muted">
+                    <td colspan="6" class="muted">
                         No detection history found.
                     </td>
                 </tr>
@@ -926,15 +1505,159 @@
             confidenceCell.textContent =
                 `${record.confidence_threshold}%`;
 
+            // Create report button.
+            const actionCell = document.createElement("td");
+
+            const reportButton = document.createElement("button");
+            reportButton.type = "button";
+            reportButton.textContent = "Report Issue";
+            reportButton.className = "secondary-btn";
+
+            // Attach the original detection record ID.
+            reportButton.dataset.detectionId = record.id;
+
+            reportButton.addEventListener("click", () => {
+                openFeedbackForm(record.id);
+            });
+
+            actionCell.appendChild(reportButton);
+
+            // Append all cells.
             row.appendChild(dateCell);
             row.appendChild(imageCell);
             row.appendChild(classCell);
             row.appendChild(countCell);
             row.appendChild(confidenceCell);
+            row.appendChild(actionCell);
 
             historyTableBody.appendChild(row);
         });
     }
+    
+    // Submit feedback for an incorrect detection.
+        async function submitDetectionFeedback(event) {
+
+            // Prevent the page from refreshing.
+            event.preventDefault();
+
+            // Make sure a detection record was selected.
+            if (!selectedDetectionId) {
+                alert("Please select a detection record first.");
+                return;
+            }
+
+            // Retrieve the logged-in user.
+            const { data: userData, error: userError } =
+                await supabase.auth.getUser();
+
+            if (userError || !userData.user) {
+                alert("Your session has expired. Please log in again.");
+                window.location.href = "index.html";
+                return;
+            }
+
+            // Collect feedback form values.
+            const feedbackType =
+                document.getElementById("feedbackType").value;
+
+            const reportedClass =
+                document.getElementById("reportedClass").value;
+
+            const correctClass =
+                document.getElementById("correctClass").value;
+
+            const description =
+                document.getElementById("feedbackDescription").value.trim();
+
+            // Validate required information.
+            if (!feedbackType || !description) {
+                alert("Please complete the required fields.");
+                return;
+            }
+
+            if (
+                feedbackType === "incorrect_label" &&
+                (!reportedClass || !correctClass)
+            ) {
+                alert("Please select both the reported and correct fruit classes.");
+                return;
+            }
+
+            if (
+                feedbackType === "incorrect_label" &&
+                reportedClass === correctClass
+            ) {
+                alert("The reported and correct classes cannot be the same.");
+                return;
+            }
+
+            // Prepare the feedback record.
+            const feedbackRecord = {
+                detection_id: selectedDetectionId,
+                user_id: userData.user.id,
+                feedback_type: feedbackType,
+                reported_class: reportedClass || null,
+                correct_class: correctClass || null,
+                description: description
+            };
+
+            // Insert feedback into Supabase.
+            const { error } = await supabase
+                .from("detection_feedback")
+                .insert([feedbackRecord]);
+
+            if (error) {
+                console.error("Feedback submission failed:", error);
+
+                alert("Failed to submit feedback. Please try again.");
+                return;
+            }
+
+            // Submission successful.
+            alert("Your feedback has been submitted successfully!");
+
+            document.getElementById("feedbackDialog").close();
+
+            document.getElementById("feedbackForm").reset();
+
+            selectedDetectionId = null;
+
+            console.log("Feedback successfully saved:", feedbackRecord);
+        }
+
+        document
+        .getElementById("feedbackForm")
+        .addEventListener("submit", submitDetectionFeedback);
+
+    // Open the feedback form dialog for a specific detection record.
+    function openFeedbackForm(detectionId) {
+
+        // Remember the selected detection record.
+        selectedDetectionId = detectionId;
+
+        // Reset the form.
+        document.getElementById("feedbackForm").reset();
+
+        // Open the feedback dialog.
+        document.getElementById("feedbackDialog").showModal();
+
+        console.log(
+            "Reporting feedback for detection:",
+            selectedDetectionId
+        );
+    }
+
+    // Close the feedback dialog and reset the selected detection ID.
+    document
+    .getElementById("closeFeedbackDialog")
+    .addEventListener("click", () => {
+
+        document
+            .getElementById("feedbackDialog")
+            .close();
+
+        selectedDetectionId = null;
+    });
 
 // Update analytics based on selected fruit class and time period.
     function updateAnalytics() {
@@ -985,6 +1708,38 @@
 
         document.getElementById("analyticsRuns").textContent =
             filteredRecords.length;
+
+        // Calculate average inference time for each individual model.
+        const modelNames = ["durian", "lemon", "rambutan"];
+
+        modelNames.forEach(modelName => {
+
+            // Get records belonging to this model.
+            const modelRecords = filteredRecords.filter(record =>
+                record.model_name === modelName &&
+                record.inference_time_ms !== null &&
+                record.inference_time_ms !== undefined &&
+                Number.isFinite(Number(record.inference_time_ms))
+            );
+
+            // Calculate the average.
+            const averageTime = modelRecords.length > 0
+                ? modelRecords.reduce(
+                    (total, record) =>
+                        total + Number(record.inference_time_ms),
+                    0
+                ) / modelRecords.length
+                : null;
+
+            // Update the corresponding card.
+            const element = document.getElementById(
+                `${modelName}InferenceTime`
+            );
+
+            element.textContent = averageTime !== null
+                ? `${averageTime.toFixed(2)} ms`
+                : "No data";
+        });
 
         // Update analytics description.
         document.getElementById("analyticsMessage").textContent =
@@ -1248,8 +2003,84 @@
     .addEventListener("change", updateAnalytics);
 
     loadDetectionHistory();
+    loadFeedbackHistory();
 </script>
 <!-- SUPABASE -->
+
+<!-- Confusion Matrix Zoom Modal -->
+<div id="imageZoomModal" class="image-zoom-modal">
+
+    <button
+        type="button"
+        class="image-zoom-close"
+        id="closeImageZoom"
+        aria-label="Close enlarged image"
+    >
+        &times;
+    </button>
+
+    <img
+        id="zoomedImage"
+        src=""
+        alt="Enlarged confusion matrix"
+    >
+
+    <p id="zoomImageCaption"></p>
+
+</div>
+
+<script>
+    // Get the modal elements
+    const imageZoomModal = document.getElementById("imageZoomModal");
+    const zoomedImage = document.getElementById("zoomedImage");
+    const zoomImageCaption = document.getElementById("zoomImageCaption");
+    const closeImageZoom = document.getElementById("closeImageZoom");
+
+    // Select all confusion matrix images
+    const zoomableImages = document.querySelectorAll(".zoomable-image");
+
+    // Open the modal when an image is clicked
+    zoomableImages.forEach(image => {
+        image.addEventListener("click", function () {
+
+            zoomedImage.src = this.src;
+            zoomedImage.alt = this.alt;
+
+            zoomImageCaption.textContent = this.alt;
+
+            imageZoomModal.classList.add("active");
+
+            document.body.style.overflow = "hidden";
+        });
+    });
+
+    // Close the modal
+    function closeZoomModal() {
+        imageZoomModal.classList.remove("active");
+
+        zoomedImage.src = "";
+
+        document.body.style.overflow = "";
+    }
+
+    // Close button
+    closeImageZoom.addEventListener("click", closeZoomModal);
+
+    // Close when clicking the dark background
+    imageZoomModal.addEventListener("click", function (event) {
+        if (event.target === imageZoomModal) {
+            closeZoomModal();
+        }
+    });
+
+    // Close when pressing Escape
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && imageZoomModal.classList.contains("active")) {
+            closeZoomModal();
+        }
+    });
+</script>
+
 
 </body>
 </html>

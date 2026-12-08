@@ -14,13 +14,17 @@
         <input type="file" id="imageUpload" accept="image/*">
     </div>
     <div id="previewContainer" style="position:relative; display:inline-block; max-width:100%;" hidden>
-    <img id="preview" class="preview" style="display:block; max-width:100%;" >
-    <canvas id="detectionCanvas"
-        style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
-    </canvas>
-</div><p id="uploadStatus" class="muted"></p></section>
+        <img id="preview" class="preview" style="display:block; max-width:100%;" >
+        <canvas id="detectionCanvas"
+            style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
+        </canvas>
+    </div>
+    <p id="uploadStatus" class="muted"></p>
+<button type="button" id="downloadResultBtn">
+    Download Annotated Image
+</button>
+</section>
 <section class="section">
-
     <h2>Multiple Image Detection</h2>
 
     <input
@@ -143,7 +147,8 @@ async function saveDetectionHistory(file, result) {
             class_counts: classCounts,
             detections: result.detections,
             image_width: result.imageWidth,
-            image_height: result.imageHeight
+            image_height: result.imageHeight,
+            inference_time_ms: result.inferenceTimeMs
         })
         .select()
         .single();
@@ -164,7 +169,6 @@ async function saveDetectionHistory(file, result) {
 
 
 // SUPABASE ENDS HERE
-
 const upload = document.getElementById("imageUpload");
 const multiUpload = document.getElementById("multiUpload");
 const multiResults = document.getElementById("multiResults");
@@ -234,11 +238,50 @@ modelSelect.addEventListener("change", () => {
     console.log("Selected model paths:", getSelectedModelPaths());
 });
 
-// Run detection when an image is selected.
+
+// Validate the uploaded image file.
+function validateImageFile(file, statusElement) {
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    const maxFileSize = 10 * 1024 * 1024; // 10 MB
+
+    if (!file) {
+        statusElement.textContent = "Error: Please select an image.";
+        return false;
+    }
+
+    if (!allowedTypes.includes(file.type)) {
+        statusElement.textContent =
+            `Error: ${file.name} is not a supported image. Use JPG, PNG, or WebP.`;
+        return false;
+    }
+
+    if (file.size > maxFileSize) {
+        statusElement.textContent =
+            `Error: ${file.name} exceeds the 10 MB limit.`;
+        return false;
+    }
+
+    return true;
+}
+
+// SINGLE IMAGE UPLOAD
 upload.addEventListener("change", async () => {
     const file = upload.files[0];
 
     if (!file) return;
+
+    // Validate before detection.
+    if (!validateImageFile(file, uploadStatus)) {
+        upload.value = "";
+        previewContainer.hidden = true;
+        preview.removeAttribute("src");
+        return;
+    }
 
     const selectedModel = modelSelect.value;
 
@@ -247,30 +290,56 @@ upload.addEventListener("change", async () => {
         return;
     }
 
+    uploadStatus.textContent = "Loading image...";
+
     // Display uploaded image.
     preview.src = URL.createObjectURL(file);
     previewContainer.hidden = false;
 
     preview.onload = async () => {
+        uploadStatus.textContent = "Running detection...";
         await detectImage(file);
     };
 });
 
-multiUpload.addEventListener("change", async () => {
 
+// MULTIPLE IMAGE UPLOAD
+multiUpload.addEventListener("change", async () => {
     const files = Array.from(multiUpload.files);
 
-    if (files.length === 0) {
-        return;
-    }
+    if (files.length === 0) return;
+
+    // Separate valid and invalid files.
+    const validFiles = [];
+    const invalidFiles = [];
+
+    files.forEach(file => {
+        if (validateImageFile(file, multiStatus)) {
+            validFiles.push(file);
+        } else {
+            invalidFiles.push(file.name);
+        }
+    });
 
     multiResults.innerHTML = "";
 
-    multiStatus.textContent =
-        `${files.length} image(s) selected.`;
+    if (validFiles.length === 0) {
+        multiStatus.textContent =
+            "Error: No valid images were selected.";
+        return;
+    }
 
-    await processMultipleImages(files);
+    let statusMessage =
+        `${validFiles.length} valid image(s) selected.`;
 
+    if (invalidFiles.length > 0) {
+        statusMessage +=
+            ` Rejected ${invalidFiles.length} invalid file(s): ${invalidFiles.join(", ")}`;
+    }
+
+    multiStatus.textContent = statusMessage;
+
+    await processMultipleImages(validFiles);
 });
 
 async function detectImage(file) {
@@ -433,10 +502,70 @@ async function displayMultipleImageResult(file, result) {
 
     }
 
+    // Download button.
+    const downloadButton = document.createElement("button");
+
+    downloadButton.type = "button";
+    downloadButton.textContent = "Download Annotated Image";
+
+    downloadButton.addEventListener("click", () => {
+
+        // Create a separate export canvas.
+        const exportCanvas = document.createElement("canvas");
+
+        const exportContext = exportCanvas.getContext("2d");
+
+        // Use original image dimensions.
+        exportCanvas.width = image.naturalWidth;
+        exportCanvas.height = image.naturalHeight;
+
+        // Draw original image.
+        exportContext.drawImage(
+            image,
+            0,
+            0,
+            exportCanvas.width,
+            exportCanvas.height
+        );
+
+        // Draw bounding boxes and labels.
+        exportContext.drawImage(
+            resultCanvas,
+            0,
+            0
+        );
+
+        // Generate downloadable PNG.
+        exportCanvas.toBlob((blob) => {
+
+            if (!blob) {
+                alert("Failed to generate the annotated image.");
+                return;
+            }
+
+            const downloadUrl = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+
+            link.href = downloadUrl;
+            link.download =
+                `FruitVision_${file.name.replace(/\.[^/.]+$/, "")}_Result.png`;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            URL.revokeObjectURL(downloadUrl);
+
+        }, "image/png");
+
+    });
+
     // Assemble the result card.
     card.appendChild(title);
     card.appendChild(imageContainer);
     card.appendChild(summary);
+    card.appendChild(downloadButton);
 
     multiResults.appendChild(card);
 
@@ -499,6 +628,7 @@ async function processMultipleImages(files) {
         `Batch completed: ${completed} of ${files.length} image(s) processed.`;
 }
 
+// Draw bounding boxes and labels on the canvas.
 function drawDetections(detections) {
     const imageWidth = preview.naturalWidth;
     const imageHeight = preview.naturalHeight;
@@ -563,6 +693,68 @@ function drawDetections(detections) {
     });
 }
 
+// Download the annotated image with bounding boxes and labels.
+const downloadResultBtn = document.getElementById("downloadResultBtn");
+
+downloadResultBtn.addEventListener("click", () => {
+
+    // Make sure an image has been loaded.
+    if (!preview.complete || !preview.naturalWidth) {
+        alert("Please upload an image first.");
+        return;
+    }
+
+    // Create a separate canvas for the downloadable image.
+    const exportCanvas = document.createElement("canvas");
+
+    const exportContext = exportCanvas.getContext("2d");
+
+    // Use the original image dimensions.
+    exportCanvas.width = preview.naturalWidth;
+    exportCanvas.height = preview.naturalHeight;
+
+    // Draw the original image first.
+    exportContext.drawImage(
+        preview,
+        0,
+        0,
+        exportCanvas.width,
+        exportCanvas.height
+    );
+
+    // Draw the bounding boxes and labels on top.
+    exportContext.drawImage(
+        canvas,
+        0,
+        0
+    );
+
+    // Convert the combined image into a downloadable PNG.
+    exportCanvas.toBlob((blob) => {
+
+        if (!blob) {
+            alert("Failed to generate the annotated image.");
+            return;
+        }
+
+        const downloadUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = "FruitVision_Detection_Result.png";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(downloadUrl);
+
+    }, "image/png");
+
+});
+
+// Draw bounding boxes and labels for multiple detections on a given canvas.
 function drawMultipleDetections(canvas, detections) {
 
     const ctx = canvas.getContext("2d");
